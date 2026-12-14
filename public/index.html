@@ -34,6 +34,25 @@
             }
         };
     </script>
+
+    <!-- Firebase SDK for Google Sign-In -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBNBDQRVjz7HYFgTmfvYhjkfSGBYkBOyfQ",
+            authDomain: "nova-ai-assistant-8dfd5.firebaseapp.com",
+            projectId: "nova-ai-assistant-8dfd5",
+            storageBucket: "nova-ai-assistant-8dfd5.firebasestorage.app",
+            messagingSenderId: "766481773155",
+            appId: "1:766481773155:web:5c0d23eeacf01c58adbe56",
+            measurementId: "G-Q3NF3Z4SGH"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const novaAuth = firebase.auth();
+    </script>
+
     <style>
         body {
             background-color: #131314;
@@ -204,6 +223,43 @@
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col bg-base text-textPrimary antialiased selection:bg-accentBlue/25 selection:text-white">
+
+    <!-- Sign-in gate: Nova remains covered until the server approves the Google account. -->
+    <div id="nova-auth-gate" class="fixed inset-0 z-[100] flex items-center justify-center bg-base px-5">
+        <div class="w-full max-w-md rounded-3xl border border-borderSubtle bg-surface p-8 text-center shadow-2xl">
+            <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-borderSubtle bg-base">
+                <svg class="h-7 w-7 text-accentBlue" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/></svg>
+            </div>
+            <h1 class="text-2xl font-semibold tracking-tight text-textPrimary">Welcome to Nova</h1>
+            <p class="mt-2 text-sm leading-6 text-textSecondary">Sign in with a Google account approved by the Nova administrator.</p>
+            <button id="nova-google-signin" type="button" class="mt-7 flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-100">
+                <svg class="h-5 w-5" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.05 13.22l7.98 6.19C11.92 13.72 17.47 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.62 5.91c4.45-4.11 7.15-10.17 7.15-17.56z"/><path fill="#FBBC05" d="M10.03 28.59A14.4 14.4 0 0 1 9.25 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.57 10.78l7.46-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.83 2.26-8.28 2.26-6.53 0-12.08-4.22-14.07-10.09l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                Continue with Google
+            </button>
+            <button id="nova-request-access" type="button" class="mt-3 hidden w-full rounded-xl border border-accentBlue/50 px-4 py-3 text-sm font-semibold text-accentBlue hover:bg-accentBlue/10">Request access</button>
+            <p id="nova-auth-status" class="mt-5 min-h-5 text-sm text-textSecondary" role="status" aria-live="polite">You must be approved to use Nova.</p>
+            <button id="nova-google-signout" type="button" class="mt-3 hidden text-sm text-accentBlue underline underline-offset-4">Sign out</button>
+        </div>
+    </div>
+
+    <button id="nova-admin-launch" type="button" class="hidden fixed bottom-5 right-5 z-[90] rounded-full bg-accentBlue px-4 py-3 text-sm font-semibold text-[#131314] shadow-xl">Admin Panel</button>
+    <div id="nova-admin-panel" class="hidden fixed inset-0 z-[110] bg-black/80 p-4 overflow-y-auto">
+        <div class="mx-auto mt-8 w-full max-w-2xl rounded-2xl border border-borderSubtle bg-surface p-5 shadow-2xl">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-semibold">Nova Admin Panel</h2>
+                    <p class="text-xs text-textSecondary mt-1">Approve, reject, or revoke access. Maximum 20 accounts total, including the administrator.</p>
+                </div>
+                <button id="nova-admin-close" type="button" class="rounded-lg px-3 py-2 text-sm hover:bg-surfaceHover">Close</button>
+            </div>
+            <div class="mt-4 flex items-center justify-between">
+                <p id="nova-admin-count" class="text-xs text-textSecondary">Loading users…</p>
+                <button id="nova-admin-refresh" type="button" class="rounded-lg border border-borderSubtle px-3 py-2 text-xs hover:bg-surfaceHover">Refresh</button>
+            </div>
+            <div id="nova-admin-users" class="mt-4 space-y-2"></div>
+            <p id="nova-admin-status" class="mt-3 text-xs text-textSecondary" role="status"></p>
+        </div>
+    </div>
 
     <!-- Toast Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
@@ -1104,9 +1160,18 @@ print(result["ok"])
             }
 
             async function callNovaBackend(activeChat, userText, attachment) {
+                const signedInUser = novaAuth.currentUser;
+                if (!signedInUser) {
+                    throw new Error('Please sign in with your approved Google account first.');
+                }
+                const idToken = await signedInUser.getIdToken();
                 const response = await fetch('/api/chat', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${idToken}`
+                    },
                     body: JSON.stringify({
                         messages: (activeChat?.messages || []).slice(-20).map(message => ({
                             role: message.role,
@@ -1643,5 +1708,191 @@ print(result["ok"])
             initVoiceInput();
         });
     </script>
+
+    <script>
+        // Google sign-in and Firestore-backed access requests/administrator controls.
+        (() => {
+            const gate = document.getElementById('nova-auth-gate');
+            const signInButton = document.getElementById('nova-google-signin');
+            const signOutButton = document.getElementById('nova-google-signout');
+            const requestButton = document.getElementById('nova-request-access');
+            const status = document.getElementById('nova-auth-status');
+            const adminLaunch = document.getElementById('nova-admin-launch');
+            const adminPanel = document.getElementById('nova-admin-panel');
+            const adminUsers = document.getElementById('nova-admin-users');
+            const adminCount = document.getElementById('nova-admin-count');
+            const adminStatus = document.getElementById('nova-admin-status');
+
+            function setStatus(message) {
+                if (status) status.textContent = message;
+            }
+
+            async function authorizedFetch(url, options = {}) {
+                const user = novaAuth.currentUser;
+                if (!user) throw new Error('Please sign in first.');
+                const token = await user.getIdToken();
+                const headers = {
+                    ...(options.headers || {}),
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/json'
+                };
+                if (options.body) headers['Content-Type'] = 'application/json';
+                const response = await fetch(url, { ...options, headers });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+                return data;
+            }
+
+            signInButton.addEventListener('click', async () => {
+                signInButton.disabled = true;
+                setStatus('Opening Google sign-in…');
+                try {
+                    const provider = new firebase.auth.GoogleAuthProvider();
+                    provider.setCustomParameters({ prompt: 'select_account' });
+                    await novaAuth.signInWithPopup(provider);
+                } catch (error) {
+                    console.error('Nova Google sign-in error:', error);
+                    setStatus(error.code === 'auth/popup-closed-by-user'
+                        ? 'Sign-in was cancelled. Please try again.'
+                        : 'Could not sign in. Please try again or check your browser settings.');
+                } finally {
+                    signInButton.disabled = false;
+                }
+            });
+
+            requestButton.addEventListener('click', async () => {
+                requestButton.disabled = true;
+                setStatus('Sending your access request…');
+                try {
+                    const result = await authorizedFetch('/api/request-access', { method: 'POST', body: '{}' });
+                    setStatus(result.message || 'Your request has been submitted.');
+                    requestButton.classList.add('hidden');
+                } catch (error) {
+                    setStatus(error.message);
+                    requestButton.disabled = false;
+                }
+            });
+
+            signOutButton.addEventListener('click', async () => {
+                try {
+                    await novaAuth.signOut();
+                    setStatus('You have signed out.');
+                } catch (error) {
+                    console.error('Nova sign-out error:', error);
+                    setStatus('Could not sign out. Please try again.');
+                }
+            });
+
+            async function refreshAdminUsers() {
+                adminStatus.textContent = 'Loading access requests…';
+                adminUsers.replaceChildren();
+                try {
+                    const data = await authorizedFetch('/api/admin/requests');
+                    const users = data.users || [];
+                    const approved = users.filter(user => user.status === 'approved').length;
+                    adminCount.textContent = `${approved + 1}/${data.maxApprovedUsers} total accounts (including admin) · ${users.filter(user => user.status === 'pending').length} pending`;
+                    if (!users.length) {
+                        adminUsers.textContent = 'No access requests yet.';
+                    }
+                    users.forEach(user => {
+                        const row = document.createElement('div');
+                        row.className = 'flex flex-wrap items-center justify-between gap-3 rounded-xl border border-borderSubtle bg-base p-3';
+                        const info = document.createElement('div');
+                        info.className = 'min-w-0';
+                        const name = document.createElement('p');
+                        name.className = 'text-sm font-medium break-all';
+                        name.textContent = user.displayName || user.email || user.uid;
+                        const detail = document.createElement('p');
+                        detail.className = 'text-xs text-textSecondary break-all';
+                        detail.textContent = `${user.email} · ${user.status}`;
+                        info.append(name, detail);
+                        const actions = document.createElement('div');
+                        actions.className = 'flex flex-wrap gap-2';
+                        const addAction = (label, action, style) => {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = `rounded-lg px-3 py-2 text-xs font-semibold ${style}`;
+                            button.textContent = label;
+                            button.addEventListener('click', async () => {
+                                button.disabled = true;
+                                adminStatus.textContent = `${label}…`;
+                                try {
+                                    await authorizedFetch(`/api/admin/users/${encodeURIComponent(user.uid)}/${action}`, { method: 'POST', body: '{}' });
+                                    await refreshAdminUsers();
+                                } catch (error) {
+                                    adminStatus.textContent = error.message;
+                                    button.disabled = false;
+                                }
+                            });
+                            actions.appendChild(button);
+                        };
+                        if (user.status !== 'approved') addAction('Approve', 'approve', 'bg-emerald-600 text-white');
+                        if (user.status === 'pending' || user.status === 'not_requested') addAction('Reject', 'reject', 'bg-rose-700 text-white');
+                        if (user.status === 'approved') addAction('Revoke', 'revoke', 'border border-rose-500 text-rose-300');
+                        row.append(info, actions);
+                        adminUsers.appendChild(row);
+                    });
+                    adminStatus.textContent = '';
+                } catch (error) {
+                    adminStatus.textContent = error.message;
+                }
+            }
+
+            adminLaunch.addEventListener('click', () => {
+                adminPanel.classList.remove('hidden');
+                refreshAdminUsers();
+            });
+            document.getElementById('nova-admin-close').addEventListener('click', () => adminPanel.classList.add('hidden'));
+            document.getElementById('nova-admin-refresh').addEventListener('click', refreshAdminUsers);
+
+            novaAuth.onAuthStateChanged(async user => {
+                adminLaunch.classList.add('hidden');
+                requestButton.classList.add('hidden');
+                if (!user) {
+                    gate.classList.remove('hidden');
+                    signInButton.classList.remove('hidden');
+                    signOutButton.classList.add('hidden');
+                    requestButton.disabled = false;
+                    setStatus('Sign in with Google to request Nova access.');
+                    return;
+                }
+
+                gate.classList.remove('hidden');
+                signInButton.classList.add('hidden');
+                signOutButton.classList.remove('hidden');
+                setStatus('Checking access for ' + (user.email || 'your account') + '…');
+
+                try {
+                    const result = await authorizedFetch('/api/me');
+                    if (result.isAdmin) adminLaunch.classList.remove('hidden');
+                    if (result.approved) {
+                        setStatus('Access approved. Loading Nova…');
+                        gate.classList.add('hidden');
+                        return;
+                    }
+
+                    if (result.status === 'pending') {
+                        setStatus('Your access request is pending administrator approval.');
+                    } else if (result.status === 'rejected') {
+                        setStatus('Your previous request was not approved. You may submit a new request.');
+                        requestButton.textContent = 'Request access again';
+                        requestButton.disabled = false;
+                        requestButton.classList.remove('hidden');
+                    } else if (result.status === 'revoked') {
+                        setStatus('Your access has been revoked. Contact the Nova administrator.');
+                    } else {
+                        setStatus('You are signed in. Request access to use Nova.');
+                        requestButton.textContent = 'Request access';
+                        requestButton.disabled = false;
+                        requestButton.classList.remove('hidden');
+                    }
+                } catch (error) {
+                    console.error('Nova access check failed:', error);
+                    setStatus(error.message || 'Could not verify access. Please check your connection.');
+                }
+            });
+        })();
+    </script>
+
 </body>
 </html>
