@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova — AI Assistant</title>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    },
+                    colors: {
+                        base: '#131314',
+                        sidebar: '#1b1c1d',
+                        surface: '#1e1f20',
+                        surfaceHover: '#282a2c',
+                        borderSubtle: '#2d2e30',
+                        textPrimary: '#e3e3e3',
+                        textSecondary: '#9aa0a6',
+                        accentBlue: '#8ab4f8',
+                        accentIndigo: '#a8c7fa'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #131314;
+            color: #e3e3e3;
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Subtle Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d2e30;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #444746;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Gentle Greeting Fade-Up */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-up {
+            animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Smooth Message Slide-In */
+        @keyframes msgSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .msg-slide-up {
+            animation: msgSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Gentle 4-Point Sparkle Rotation while Thinking */
+        @keyframes gentleSpin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.08); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        .sparkle-thinking {
+            animation: gentleSpin 2.4s ease-in-out infinite;
+        }
+
+        /* Subtle Gradient Shimmer Bar */
+        @keyframes shimmerSweep {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .shimmer-bar {
+            height: 10px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #1e1f20 25%, #32363c 50%, #1e1f20 75%);
+            background-size: 200% 100%;
+            animation: shimmerSweep 1.6s infinite linear;
+        }
+
+        /* Subtle Greeting Accent Gradient */
+        .greeting-gradient {
+            background: linear-gradient(90deg, #8ab4f8 0%, #c58af9 55%, #f28b82 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Markdown Typography */
+        .markdown-body {
+            line-height: 1.7;
+            font-size: 0.95rem;
+            color: #e3e3e3;
+            word-wrap: break-word;
+        }
+        .markdown-body p {
+            margin-bottom: 0.85rem;
+        }
+        .markdown-body p:last-child {
+            margin-bottom: 0;
+        }
+        .markdown-body h3, .markdown-body h4 {
+            font-weight: 600;
+            color: #ffffff;
+            margin-top: 1.15rem;
+            margin-bottom: 0.5rem;
+        }
+        .markdown-body h3 { font-size: 1.1rem; }
+        .markdown-body h4 { font-size: 1rem; }
+        .markdown-body ul {
+            list-style-type: disc;
+            padding-left: 1.4rem;
+            margin-bottom: 0.85rem;
+        }
+        .markdown-body ol {
+            list-style-type: decimal;
+            padding-left: 1.4rem;
+            margin-bottom: 0.85rem;
+        }
+        .markdown-body li {
+            margin-bottom: 0.35rem;
+        }
+        .markdown-body code.inline-code {
+            background-color: #282a2c;
+            color: #a8c7fa;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.4rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+        }
+        .markdown-body strong {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        /* Modal Backdrop Transition */
+        .modal-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .modal-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-dialog {
+            transform: scale(0.96) translateY(6px);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .modal-backdrop.open .modal-dialog {
+            transform: scale(1) translateY(0);
+        }
+
+        /* Mic Active Pulse */
+        @keyframes softPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(242, 139, 130, 0.35); }
+            50% { box-shadow: 0 0 0 6px rgba(242, 139, 130, 0); }
+        }
+        .mic-recording {
+            color: #f28b82 !important;
+            background-color: rgba(242, 139, 130, 0.12);
+            animation: softPulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-base text-textPrimary antialiased selection:bg-accentBlue/25 selection:text-white">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main App Shell -->
+    <div class="flex flex-1 h-full overflow-hidden relative">
+
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden transition-opacity"></div>
+
+        <!-- Collapsible Left Sidebar -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-sidebar border-r border-borderSubtle flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+            
+            <!-- Top Sidebar Section -->
+            <div class="p-3.5 flex flex-col gap-4 overflow-hidden">
+                <!-- Brand & Close Button (Mobile) -->
+                <div class="flex items-center justify-between px-1.5 pt-1">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="w-5 h-5 text-accentBlue shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+                        </svg>
+                        <span class="font-semibold text-[15px] tracking-tight text-textPrimary">Nova</span>
+                    </div>
+                    <button id="close-sidebar-btn" type="button" class="lg:hidden p-1.5 rounded-full text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition" aria-label="Close sidebar">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- New Chat Pill Button -->
+                <button id="new-chat-btn" type="button" class="flex items-center gap-2.5 w-full px-3.5 py-2.5 rounded-full bg-surface hover:bg-surfaceHover border border-borderSubtle text-sm font-medium text-textPrimary transition">
+                    <i data-lucide="plus" class="w-4 h-4 text-accentBlue"></i>
+                    <span>New chat</span>
+                </button>
+
+                <!-- Recent Conversations List -->
+                <div class="flex-1 overflow-y-auto pr-1 space-y-1">
+                    <div class="flex items-center justify-between px-2.5 pb-1.5">
+                        <span class="text-[11px] font-medium uppercase tracking-wider text-textSecondary">Recent</span>
+                        <button id="clear-history-btn" type="button" class="text-[11px] text-textSecondary hover:text-textPrimary transition hidden">Clear</button>
+                    </div>
+                    <div id="recent-chats-list" class="space-y-1">
+                        <!-- Dynamically Populated -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Sidebar Settings Trigger -->
+            <div class="p-3.5 border-t border-borderSubtle">
+                <button id="sidebar-settings-btn" type="button" class="flex items-center justify-between w-full px-3 py-2.5 rounded-2xl hover:bg-surfaceHover text-sm text-textPrimary transition">
+                    <div class="flex items-center gap-2.5">
+                        <i data-lucide="settings" class="w-4 h-4 text-textSecondary"></i>
+                        <span>Settings & Connection</span>
+                    </div>
+                    <span id="sidebar-mode-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="flex-1 flex flex-col h-full min-w-0 bg-base relative">
+
+            <!-- Minimalist Top Header -->
+            <header class="h-14 px-4 sm:px-6 flex items-center justify-between border-b border-borderSubtle/60 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <button id="open-sidebar-btn" type="button" class="lg:hidden p-2 -ml-2 rounded-full text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition" aria-label="Open menu">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Model Selector Pill (Generic Labels Only) -->
+                    <div class="relative flex items-center">
+                        <select id="header-model-select" aria-label="Select AI Engine" class="appearance-none bg-transparent hover:bg-surface text-textPrimary text-sm font-medium pl-3 pr-8 py-1.5 rounded-xl cursor-pointer focus:outline-none transition">
+                            <option value="auto" class="bg-surface text-textPrimary">Nova Auto (Best Available)</option>
+                            <option value="fast" class="bg-surface text-textPrimary">Nova Fast</option>
+                            <option value="deep" class="bg-surface text-textPrimary">Nova Deep Think</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-textSecondary pointer-events-none absolute right-2.5"></i>
+                    </div>
+                </div>
+
+                <!-- Right Header Actions: Export & API Status Pill -->
+                <div class="flex items-center gap-2">
+                    <button id="export-chat-btn" type="button" title="Export chat as Markdown" class="hidden p-2 rounded-full hover:bg-surface text-textSecondary hover:text-textPrimary transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Discreet API Status Pill -->
+                    <button id="header-api-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs font-medium text-textPrimary transition">
+                        <span id="header-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="header-status-text">Backend Offline</span>
+                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-textSecondary ml-0.5"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Chat Canvas -->
+            <div id="chat-scroll-area" class="flex-1 overflow-y-auto px-4 sm:px-6">
+                <div class="max-w-3xl mx-auto w-full py-6 sm:py-10">
+
+                    <!-- Empty Welcome Screen -->
+                    <div id="welcome-screen" class="flex flex-col justify-center min-h-[62vh] animate-fade-up">
+                        <div class="mb-8 sm:mb-10">
+                            <h1 class="text-3xl sm:text-5xl font-semibold tracking-tight mb-2.5">
+                                <span class="greeting-gradient">Hello there</span>
+                            </h1>
+                            <p class="text-xl sm:text-2xl font-normal text-textSecondary">
+                                How can I help you today?
+                            </p>
+                        </div>
+
+                        <!-- 4 Clean Rounded Starter Prompt Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" data-prompt="Write a clean Python function to fetch JSON data from an API with error handling and type hints." class="suggestion-card text-left p-4 rounded-2xl bg-surface hover:bg-surfaceHover border border-borderSubtle transition flex flex-col justify-between gap-4 group">
+                                <span class="text-sm text-textPrimary leading-relaxed">Write a Python script to fetch and parse JSON from an API</span>
+                                <div class="w-8 h-8 rounded-full bg-base flex items-center justify-center self-end text-textSecondary group-hover:text-accentBlue transition">
+                                    <i data-lucide="code" class="w-4 h-4"></i>
+                                </div>
+                            </button>
+
+                            <button type="button" data-prompt="Explain how neural networks learn using a simple everyday analogy." class="suggestion-card text-left p-4 rounded-2xl bg-surface hover:bg-surfaceHover border border-borderSubtle transition flex flex-col justify-between gap-4 group">
+                                <span class="text-sm text-textPrimary leading-relaxed">Explain how neural networks learn in simple terms</span>
+                                <div class="w-8 h-8 rounded-full bg-base flex items-center justify-center self-end text-textSecondary group-hover:text-accentBlue transition">
+                                    <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                                </div>
+                            </button>
+
+                            <button type="button" data-prompt="Create a structured 7-day learning roadmap to master modern web development." class="suggestion-card text-left p-4 rounded-2xl bg-surface hover:bg-surfaceHover border border-borderSubtle transition flex flex-col justify-between gap-4 group">
+                                <span class="text-sm text-textPrimary leading-relaxed">Create a 7-day roadmap for modern web development</span>
+                                <div class="w-8 h-8 rounded-full bg-base flex items-center justify-center self-end text-textSecondary group-hover:text-accentBlue transition">
+                                    <i data-lucide="compass" class="w-4 h-4"></i>
+                                </div>
+                            </button>
+
+                            <button type="button" data-prompt="Give me 5 creative UI/UX design tips for building minimalist dark-mode apps." class="suggestion-card text-left p-4 rounded-2xl bg-surface hover:bg-surfaceHover border border-borderSubtle transition flex flex-col justify-between gap-4 group">
+                                <span class="text-sm text-textPrimary leading-relaxed">Share 5 UI/UX tips for clean dark-mode interfaces</span>
+                                <div class="w-8 h-8 rounded-full bg-base flex items-center justify-center self-end text-textSecondary group-hover:text-accentBlue transition">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Active Messages Feed -->
+                    <div id="messages-feed" class="hidden flex-col space-y-7 pb-6">
+                        <!-- Messages injected here -->
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Bottom Sleek Pill Input Area -->
+            <div class="px-4 sm:px-6 pb-4 pt-1.5 shrink-0 bg-base">
+                <div class="max-w-3xl mx-auto w-full space-y-2">
+
+                    <!-- Answer Style / Mode Pills -->
+                    <div id="composer-style-pills" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                        <button type="button" data-style="Balanced" class="composer-style-btn px-3 py-1 rounded-full text-xs font-medium transition shrink-0">Balanced</button>
+                        <button type="button" data-style="Concise" class="composer-style-btn px-3 py-1 rounded-full text-xs font-medium transition shrink-0">Concise</button>
+                        <button type="button" data-style="Step-by-Step" class="composer-style-btn px-3 py-1 rounded-full text-xs font-medium transition shrink-0">Step-by-Step</button>
+                        <button type="button" data-style="Code & Technical" class="composer-style-btn px-3 py-1 rounded-full text-xs font-medium transition shrink-0">Code & Technical</button>
+                        <button type="button" data-style="ELI5 (Simple)" class="composer-style-btn px-3 py-1 rounded-full text-xs font-medium transition shrink-0">ELI5 (Simple)</button>
+                    </div>
+
+                    <!-- Attachment Preview Strip (Hidden when empty) -->
+                    <div id="attachment-preview-bar" class="hidden items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-surface border border-borderSubtle w-fit max-w-full">
+                        <img id="attachment-thumb" src="" alt="Preview" class="hidden w-9 h-9 rounded-lg object-cover border border-borderSubtle shrink-0">
+                        <div id="attachment-file-icon" class="hidden w-9 h-9 rounded-lg bg-base border border-borderSubtle flex items-center justify-center text-accentBlue shrink-0">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0 pr-1">
+                            <p id="attachment-name" class="text-xs font-medium text-textPrimary truncate max-w-[200px]"></p>
+                            <p id="attachment-meta" class="text-[10px] text-textSecondary"></p>
+                        </div>
+                        <button id="remove-attachment-btn" type="button" class="p-1 rounded-full hover:bg-surfaceHover text-textSecondary hover:text-textPrimary transition" title="Remove attachment">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <div class="bg-surface border border-borderSubtle focus-within:border-[#444746] rounded-3xl px-3.5 py-2 flex items-end gap-2 transition shadow-sm">
+                        
+                        <!-- Attach Image or Text File Trigger -->
+                        <button id="attach-btn" type="button" title="Attach image or file" class="p-2.5 rounded-full text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition shrink-0">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                        <input id="file-input" type="file" accept="image/*,.txt,.md,.js,.ts,.py,.json,.html,.css,.csv" class="hidden">
+
+                        <!-- Auto-Expanding Prompt Input -->
+                        <textarea id="prompt-input" rows="1" placeholder="Ask Nova anything..." class="w-full bg-transparent text-textPrimary placeholder-textSecondary text-sm sm:text-[15px] py-2 px-1 focus:outline-none resize-none max-h-40 leading-relaxed"></textarea>
+
+                        <!-- Voice Input Button -->
+                        <button id="voice-btn" type="button" title="Voice input" class="p-2.5 rounded-full text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition shrink-0">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                        </button>
+
+                        <!-- Send Button -->
+                        <button id="send-btn" type="button" title="Send message" class="p-2.5 rounded-full bg-accentBlue hover:bg-accentIndigo text-[#131314] disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0">
+                            <i data-lucide="arrow-up" class="w-4 h-4 stroke-[2.5]"></i>
+                        </button>
+                    </div>
+
+                    <p class="text-[11px] text-textSecondary text-center">
+                        Nova can make mistakes. Verify important information.
+                    </p>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Clean API Key & Preferences Modal -->
+    <div id="settings-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div class="modal-dialog bg-surface border border-borderSubtle w-full max-w-md rounded-3xl p-6 shadow-2xl">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between pb-4 border-b border-borderSubtle">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4 text-accentBlue"></i>
+                    <h2 class="text-base font-medium text-textPrimary">Nova Settings</h2>
+                </div>
+                <button id="close-modal-btn" type="button" class="p-1.5 rounded-full text-textSecondary hover:text-textPrimary hover:bg-surfaceHover transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="py-5 space-y-5">
+                
+                <!-- Connection Status Indicator -->
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-base border border-borderSubtle">
+                    <div>
+                        <p class="text-xs font-medium text-textPrimary">Connection Status</p>
+                        <p id="modal-status-desc" class="text-[11px] text-textSecondary mt-0.5">Cannot reach the Nova backend</p>
+                    </div>
+                    <span id="modal-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        Backend Offline
+                    </span>
+                </div>
+
+                <!-- API key is kept private on the server -->
+                <div class="space-y-1.5 p-3.5 rounded-2xl bg-base border border-borderSubtle">
+                    <p class="text-xs font-medium text-textPrimary">Secure server connection</p>
+                    <p class="text-[11px] text-textSecondary leading-relaxed">
+                        Nova connects to its backend. The Gemini API key is stored privately on the server and is never entered or saved in this app.
+                    </p>
+                </div>
+
+                <!-- Default Answer Style Selector -->
+                <div class="space-y-1.5">
+                    <label class="block text-xs font-medium text-textPrimary">Default Answer Style</label>
+                    <div class="flex flex-wrap gap-1.5" id="style-selector">
+                        <button type="button" data-style="Balanced" class="style-opt py-1.5 px-3 rounded-xl border text-xs font-medium transition">Balanced</button>
+                        <button type="button" data-style="Concise" class="style-opt py-1.5 px-3 rounded-xl border text-xs font-medium transition">Concise</button>
+                        <button type="button" data-style="Step-by-Step" class="style-opt py-1.5 px-3 rounded-xl border text-xs font-medium transition">Step-by-Step</button>
+                        <button type="button" data-style="Code & Technical" class="style-opt py-1.5 px-3 rounded-xl border text-xs font-medium transition">Code & Technical</button>
+                        <button type="button" data-style="ELI5 (Simple)" class="style-opt py-1.5 px-3 rounded-xl border text-xs font-medium transition">ELI5 (Simple)</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+
+            <div class="pt-4 border-t border-borderSubtle flex items-center justify-between gap-3">
+                <button id="refresh-connection-btn" type="button" class="px-5 py-2 rounded-full bg-accentBlue hover:bg-accentIndigo text-[#131314] text-xs font-semibold transition">
+                    Check Connection
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Nova sends requests to its own backend. Never put Gemini API keys in this file.
+        document.addEventListener('DOMContentLoaded', () => {
+            // Built-in crisp SVG icon library (zero external CDN dependency failures)
+            const ICONS = {
+                'menu': '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+                'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+                'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+                'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+                'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+                'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+                'key-round': '<path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+                'code': '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+                'lightbulb': '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+                'compass': '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+                'sparkles': '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+                'file-text': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+                'mic': '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+                'arrow-up': '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+                'sliders-horizontal': '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+                'eye': '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+                'eye-off': '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
+                'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+                'trash-2': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+                'volume-2': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+                'square': '<rect width="18" height="18" x="3" y="3" rx="2"/>',
+                'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+                'check': '<polyline points="20 6 9 17 4 12"/>',
+                'minimize-2': '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>',
+                'maximize-2': '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
+                'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+                'corner-down-right': '<polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>'
+            };
+
+            function renderIcons(options = {}) {
+                const root = options.root || document;
+                root.querySelectorAll('[data-lucide]').forEach(el => {
+                    const name = el.getAttribute('data-lucide');
+                    const paths = ICONS[name] || '<circle cx="12" cy="12" r="4"/>';
+                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    svg.setAttribute('viewBox', '0 0 24 24');
+                    svg.setAttribute('fill', 'none');
+                    svg.setAttribute('stroke', 'currentColor');
+                    svg.setAttribute('stroke-width', '2');
+                    svg.setAttribute('stroke-linecap', 'round');
+                    svg.setAttribute('stroke-linejoin', 'round');
+                    if (el.getAttribute('class')) {
+                        svg.setAttribute('class', el.getAttribute('class'));
+                    }
+                    svg.innerHTML = paths;
+                    el.replaceWith(svg);
+                });
+            }
+
+            renderIcons();
+
+            // ==========================================
+            // 1. STATE & STORAGE KEYS
+            // ==========================================
+            const STORAGE_KEY_SETTINGS = 'nova_ai_settings_v2';
+            const STORAGE_KEY_CHATS = 'nova_ai_chats_v2';
+
+            let backendConnected = false;
+            let settings = {
+                modelTier: 'auto',
+                responseStyle: 'Balanced'
+            };
+
+            let chats = [];
+            let currentChatId = null;
+            let isGenerating = false;
+            let recognition = null;
+            let isRecording = false;
+            let pendingAttachment = null;
+            let activeUtteranceBtn = null;
+
+            // ==========================================
+            // 2. DOM REFERENCES
+            // ==========================================
+            const byId = (id) => document.getElementById(id);
+            const on = (el, event, handler) => {
+                if (el) el.addEventListener(event, handler);
+            };
+
+            const dom = {
+                sidebar: byId('sidebar'),
+                sidebarOverlay: byId('sidebar-overlay'),
+                openSidebarBtn: byId('open-sidebar-btn'),
+                closeSidebarBtn: byId('close-sidebar-btn'),
+                newChatBtn: byId('new-chat-btn'),
+                recentChatsList: byId('recent-chats-list'),
+                clearHistoryBtn: byId('clear-history-btn'),
+                sidebarSettingsBtn: byId('sidebar-settings-btn'),
+                sidebarModeDot: byId('sidebar-mode-dot'),
+
+                headerModelSelect: byId('header-model-select'),
+                exportChatBtn: byId('export-chat-btn'),
+                headerApiBtn: byId('header-api-btn'),
+                headerStatusDot: byId('header-status-dot'),
+                headerStatusText: byId('header-status-text'),
+
+                chatScrollArea: byId('chat-scroll-area'),
+                welcomeScreen: byId('welcome-screen'),
+                messagesFeed: byId('messages-feed'),
+
+                composerStyleBtns: document.querySelectorAll('.composer-style-btn'),
+                attachmentPreviewBar: byId('attachment-preview-bar'),
+                attachmentThumb: byId('attachment-thumb'),
+                attachmentFileIcon: byId('attachment-file-icon'),
+                attachmentName: byId('attachment-name'),
+                attachmentMeta: byId('attachment-meta'),
+                removeAttachmentBtn: byId('remove-attachment-btn'),
+
+                promptInput: byId('prompt-input'),
+                sendBtn: byId('send-btn'),
+                voiceBtn: byId('voice-btn'),
+                attachBtn: byId('attach-btn'),
+                fileInput: byId('file-input'),
+
+                settingsModal: byId('settings-modal'),
+                closeModalBtn: byId('close-modal-btn'),
+                modalStatusDesc: byId('modal-status-desc'),
+                modalStatusPill: byId('modal-status-pill'),
+                styleButtons: document.querySelectorAll('.style-opt'),
+
+                toastContainer: byId('toast-container')
+            };
+
+            // ==========================================
+            // 3. TOAST NOTIFICATIONS
+            // ==========================================
+            function showToast(message) {
+                if (!dom.toastContainer) return;
+                const toast = document.createElement('div');
+                toast.className = 'pointer-events-auto px-4 py-2.5 rounded-full bg-surface border border-borderSubtle text-textPrimary text-xs font-medium shadow-lg msg-slide-up';
+                toast.textContent = message;
+                dom.toastContainer.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(() => toast.remove(), 250);
+                }, 2600);
+            }
+
+            // ==========================================
+            // 4. BACKEND CONNECTION
+            // ==========================================
+            async function checkBackend() {
+                try {
+                    const response = await fetch('/api/health', { headers: { 'Accept': 'application/json' } });
+                    backendConnected = response.ok;
+                } catch (error) {
+                    backendConnected = false;
+                }
+                syncSettingsUI();
+                return backendConnected;
+            }
+
+            // ==========================================
+            // 5. SETTINGS & CHAT HISTORY PERSISTENCE
+            // ==========================================
+            function loadState() {
+                try {
+                    const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                    if (savedSettings) {
+                        const parsed = JSON.parse(savedSettings);
+                        settings = { ...settings, ...parsed };
+                        // Remove any legacy API key previously stored by the old version.
+                        const hadLegacyKey = Object.prototype.hasOwnProperty.call(parsed, 'apiKey');
+                        delete settings.apiKey;
+                        delete settings.resolvedModel;
+                        delete settings.availableModels;
+                        if (hadLegacyKey) {
+                            delete parsed.apiKey;
+                            delete parsed.resolvedModel;
+                            delete parsed.availableModels;
+                            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(parsed));
+                        }
+                    }
+                    const savedChats = localStorage.getItem(STORAGE_KEY_CHATS);
+                    if (savedChats) {
+                        chats = JSON.parse(savedChats);
+                    }
+                } catch (e) {
+                    console.warn('Storage read error:', e);
+                }
+                syncSettingsUI();
+                renderRecentChats();
+
+                checkBackend();
+            }
+
+            function saveSettings() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+                } catch (e) {
+                    console.warn('Storage write error:', e);
+                }
+                syncSettingsUI();
+            }
+
+            function saveChats() {
+                try {
+                    localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(chats));
+                } catch (e) {
+                    console.warn('Storage write error:', e);
+                }
+                renderRecentChats();
+            }
+
+            function syncSettingsUI() {
+                if (dom.headerModelSelect) dom.headerModelSelect.value = settings.modelTier || 'auto';
+
+                if (backendConnected) {
+                    if (dom.headerStatusDot) dom.headerStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    if (dom.headerStatusText) dom.headerStatusText.textContent = 'Backend Connected';
+                    if (dom.sidebarModeDot) dom.sidebarModeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+
+                    if (dom.modalStatusDesc) dom.modalStatusDesc.textContent = 'Nova backend is reachable';
+                    if (dom.modalStatusPill) {
+                        dom.modalStatusPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300';
+                        dom.modalStatusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Backend Connected';
+                    }
+                } else {
+                    if (dom.headerStatusDot) dom.headerStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                    if (dom.headerStatusText) dom.headerStatusText.textContent = 'Backend Offline';
+                    if (dom.sidebarModeDot) dom.sidebarModeDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+
+                    if (dom.modalStatusDesc) dom.modalStatusDesc.textContent = 'Cannot reach the Nova backend';
+                    if (dom.modalStatusPill) {
+                        dom.modalStatusPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300';
+                        dom.modalStatusPill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Backend Offline';
+                    }
+                }
+
+                dom.styleButtons.forEach(btn => {
+                    const isSelected = btn.getAttribute('data-style') === settings.responseStyle;
+                    btn.className = isSelected
+                        ? 'style-opt py-1.5 px-3 rounded-xl border border-accentBlue bg-accentBlue/15 text-accentBlue text-xs font-medium transition'
+                        : 'style-opt py-1.5 px-3 rounded-xl border border-borderSubtle bg-base hover:bg-surfaceHover text-textSecondary text-xs font-medium transition';
+                });
+
+                dom.composerStyleBtns.forEach(btn => {
+                    const isSelected = btn.getAttribute('data-style') === settings.responseStyle;
+                    btn.className = isSelected
+                        ? 'composer-style-btn px-3 py-1 rounded-full text-xs font-medium bg-accentBlue/15 text-accentBlue border border-accentBlue/40 transition shrink-0'
+                        : 'composer-style-btn px-3 py-1 rounded-full text-xs font-medium bg-surface hover:bg-surfaceHover text-textSecondary border border-borderSubtle transition shrink-0';
+                });
+            }
+
+            // ==========================================
+            // 6. SIDEBAR RECENT CHATS & EXPORT
+            // ==========================================
+            function renderRecentChats() {
+                if (!dom.recentChatsList) return;
+                dom.recentChatsList.innerHTML = '';
+
+                if (chats.length === 0) {
+                    if (dom.clearHistoryBtn) dom.clearHistoryBtn.classList.add('hidden');
+                    dom.recentChatsList.innerHTML = `<p class="px-2.5 py-3 text-xs text-textSecondary/70">No recent conversations</p>`;
+                    return;
+                }
+
+                if (dom.clearHistoryBtn) dom.clearHistoryBtn.classList.remove('hidden');
+
+                chats.forEach(chat => {
+                    const isActive = chat.id === currentChatId;
+                    const item = document.createElement('div');
+                    item.className = `group flex items-center justify-between px-3 py-2 rounded-full text-xs cursor-pointer transition ${
+                        isActive ? 'bg-accentBlue/15 text-accentIndigo font-medium' : 'text-textPrimary hover:bg-surfaceHover'
+                    }`;
+
+                    item.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            <i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-accentBlue' : 'text-textSecondary'}"></i>
+                            <span class="truncate">${escapeHTML(chat.title)}</span>
+                        </div>
+                        <button type="button" class="delete-chat-btn opacity-0 group-hover:opacity-100 p-1 rounded-full hover:bg-base text-textSecondary hover:text-textPrimary transition" title="Delete chat">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                    `;
+
+                    item.addEventListener('click', (e) => {
+                        if (e.target.closest('.delete-chat-btn')) return;
+                        loadChatSession(chat.id);
+                        closeMobileSidebar();
+                    });
+
+                    const delBtn = item.querySelector('.delete-chat-btn');
+                    on(delBtn, 'click', (e) => {
+                        e.stopPropagation();
+                        chats = chats.filter(c => c.id !== chat.id);
+                        if (currentChatId === chat.id) {
+                            startNewChat();
+                        }
+                        saveChats();
+                    });
+
+                    dom.recentChatsList.appendChild(item);
+                });
+
+                renderIcons({ root: dom.recentChatsList });
+            }
+
+            function startNewChat() {
+                stopSpeech();
+                currentChatId = null;
+                if (dom.messagesFeed) {
+                    dom.messagesFeed.innerHTML = '';
+                    dom.messagesFeed.classList.add('hidden');
+                    dom.messagesFeed.classList.remove('flex');
+                }
+                if (dom.welcomeScreen) dom.welcomeScreen.classList.remove('hidden');
+                if (dom.exportChatBtn) dom.exportChatBtn.classList.add('hidden');
+                renderRecentChats();
+            }
+
+            function loadChatSession(chatId) {
+                stopSpeech();
+                const chat = chats.find(c => c.id === chatId);
+                if (!chat) return;
+
+                currentChatId = chat.id;
+                if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
+                if (dom.messagesFeed) {
+                    dom.messagesFeed.classList.remove('hidden');
+                    dom.messagesFeed.classList.add('flex');
+                    dom.messagesFeed.innerHTML = '';
+                }
+                if (dom.exportChatBtn) dom.exportChatBtn.classList.remove('hidden');
+
+                chat.messages.forEach(msg => {
+                    if (msg.role === 'user') {
+                        renderUserBubble(msg.text, msg.attachment || null, false);
+                    } else {
+                        const wrapper = renderAssistantShell(false);
+                        streamAndFinalizeReply(wrapper, msg.text, null, false, msg.stats || null, msg.followUps || null);
+                    }
+                });
+
+                renderRecentChats();
+                scrollToBottom();
+            }
+
+            on(dom.exportChatBtn, 'click', () => {
+                const chat = chats.find(c => c.id === currentChatId);
+                if (!chat || !chat.messages.length) return;
+                let md = `# ${chat.title}\n\n`;
+                chat.messages.forEach(m => {
+                    md += `### ${m.role === 'user' ? 'You' : 'Nova'}\n\n${m.text}\n\n---\n\n`;
+                });
+                const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${chat.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase() || 'nova_chat'}.md`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Exported conversation as Markdown');
+            });
+
+            // ==========================================
+            // 7. SAFE CLIPBOARD, TTS & MARKDOWN PARSER
+            // ==========================================
+            function copyText(text, toastMsg = 'Copied to clipboard') {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(toastMsg);
+                } catch (err) {
+                    showToast('Could not copy text');
+                }
+                document.body.removeChild(textarea);
+            }
+
+            function stopSpeech() {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                if (activeUtteranceBtn) {
+                    activeUtteranceBtn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i><span>Read Aloud</span>`;
+                    renderIcons({ root: activeUtteranceBtn });
+                    activeUtteranceBtn = null;
+                }
+            }
+
+            function toggleReadAloud(text, btn) {
+                if (!('speechSynthesis' in window)) {
+                    showToast('Text-to-speech not supported in this browser');
+                    return;
+                }
+                if (activeUtteranceBtn === btn) {
+                    stopSpeech();
+                    return;
+                }
+                stopSpeech();
+                const cleanText = text.replace(/```[\s\S]*?```/g, 'Code block omitted.').replace(/[#*`>_]/g, '');
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.rate = 1.02;
+                activeUtteranceBtn = btn;
+                btn.innerHTML = `<i data-lucide="square" class="w-3.5 h-3.5 text-accentBlue"></i><span class="text-accentBlue">Stop</span>`;
+                renderIcons({ root: btn });
+
+                utterance.onend = () => stopSpeech();
+                utterance.onerror = () => stopSpeech();
+                window.speechSynthesis.speak(utterance);
+            }
+
+            function escapeHTML(str) {
+                return str
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+            }
+
+            function renderMarkdown(raw) {
+                const codeBlocks = [];
+
+                let text = raw.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, lang, code) => {
+                    const language = lang || 'text';
+                    const blockId = 'code-' + Math.random().toString(36).slice(2, 9);
+                    const html = `
+                        <div class="my-3.5 rounded-2xl overflow-hidden border border-borderSubtle bg-[#0d0d0e]">
+                            <div class="flex items-center justify-between px-4 py-2 bg-surface border-b border-borderSubtle">
+                                <span class="text-xs font-mono text-textSecondary">${escapeHTML(language)}</span>
+                                <button type="button" data-copy-target="${blockId}" class="copy-code-btn flex items-center gap-1.5 text-xs text-textSecondary hover:text-textPrimary transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Copy code</span>
+                                </button>
+                            </div>
+                            <pre class="p-4 overflow-x-auto text-[13px] font-mono text-[#e3e3e3] leading-relaxed"><code id="${blockId}">${escapeHTML(code.trim())}</code></pre>
+                        </div>
+                    `;
+                    codeBlocks.push(html);
+                    return `__CODE_BLOCK_${codeBlocks.length - 1}__`;
+                });
+
+                text = escapeHTML(text);
+
+                // Markdown Tables
+                text = text.replace(/((?:\|.*\|\n?)+)/g, (tableMatch) => {
+                    const rows = tableMatch.trim().split('\n').filter(r => r.trim().startsWith('|'));
+                    if (rows.length < 2) return tableMatch;
+                    const sepRow = rows[1].replace(/\|/g, '').trim();
+                    if (!/^[-:\s]+$/.test(sepRow)) return tableMatch;
+
+                    const parseCells = row => row.split('|').slice(1, -1).map(c => c.trim());
+                    const headers = parseCells(rows[0]);
+                    const bodyRows = rows.slice(2).map(parseCells);
+
+                    let html = '<div class="my-3.5 overflow-x-auto rounded-2xl border border-borderSubtle"><table class="w-full text-left border-collapse text-xs sm:text-sm">';
+                    html += '<thead class="bg-surface border-b border-borderSubtle text-textPrimary"><tr>';
+                    headers.forEach(h => { html += `<th class="px-3.5 py-2.5 font-medium">${h}</th>`; });
+                    html += '</tr></thead><tbody class="divide-y divide-borderSubtle">';
+                    bodyRows.forEach(r => {
+                        html += '<tr class="hover:bg-surface/40">';
+                        r.forEach(c => { html += `<td class="px-3.5 py-2.5 text-textPrimary/90">${c}</td>`; });
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table></div>';
+                    return html;
+                });
+
+                // Blockquotes
+                text = text.replace(/^&gt;\s+(.*)$/gm, '<blockquote class="border-l-2 border-accentBlue pl-3.5 py-0.5 my-2.5 text-textSecondary italic">$1</blockquote>');
+
+                // Inline code
+                text = text.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+
+                // Bold & Italic
+                text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+                text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+                // Headings
+                text = text.replace(/^###\s+(.*)$/gm, '<h4>$1</h4>');
+                text = text.replace(/^##\s+(.*)$/gm, '<h3>$1</h3>');
+
+                // Unordered lists
+                text = text.replace(/^(?:[-*•])\s+(.*)$/gm, '<li>$1</li>');
+                text = text.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
+                text = text.replace(/<\/ul>\s*<ul>/g, '');
+
+                // Numbered lists
+                text = text.replace(/^\d+\.\s+(.*)$/gm, '<oli>$1</oli>');
+                text = text.replace(/(<oli>[\s\S]*?<\/oli>)/g, '<ol>$1</ol>');
+                text = text.replace(/<\/ol>\s*<ol>/g, '');
+                text = text.replace(/<\/?oli>/g, m => m === '<oli>' ? '<li>' : '</li>');
+
+                // Paragraphs
+                const paragraphs = text.split(/\n{2,}/);
+                text = paragraphs.map(p => {
+                    const trimmed = p.trim();
+                    if (!trimmed) return '';
+                    if (
+                        trimmed.startsWith('<ul>') ||
+                        trimmed.startsWith('<ol>') ||
+                        trimmed.startsWith('<h3>') ||
+                        trimmed.startsWith('<h4>') ||
+                        trimmed.startsWith('<blockquote') ||
+                        trimmed.startsWith('<div class="my-3.5') ||
+                        trimmed.startsWith('__CODE_BLOCK_')
+                    ) {
+                        return trimmed;
+                    }
+                    return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
+                }).join('');
+
+                codeBlocks.forEach((block, i) => {
+                    text = text.replace(`__CODE_BLOCK_${i}__`, block);
+                });
+
+                return text;
+            }
+
+            // ==========================================
+            // 8. CONTEXT-AWARE FOLLOW-UP GENERATOR
+            // ==========================================
+            function buildFollowUpSuggestions(userPrompt, assistantReply) {
+                const combined = (userPrompt + ' ' + assistantReply).toLowerCase();
+                if (combined.includes('code') || combined.includes('python') || combined.includes('javascript') || combined.includes('function') || combined.includes('```')) {
+                    return [
+                        'Add unit tests for this code',
+                        'Optimize performance & edge cases',
+                        'Explain how this works line by line'
+                    ];
+                }
+                if (combined.includes('roadmap') || combined.includes('plan') || combined.includes('schedule')) {
+                    return [
+                        'Break Day 1 into hourly tasks',
+                        'Recommend free resources for this',
+                        'Create a practice project idea'
+                    ];
+                }
+                if (combined.includes('design') || combined.includes('ui') || combined.includes('css')) {
+                    return [
+                        'Show a practical CSS/HTML example',
+                        'Compare light vs dark contrast ratios',
+                        'List common design mistakes to avoid'
+                    ];
+                }
+                const shortTopic = userPrompt.replace(/[?.!]+$/, '').slice(0, 32);
+                return [
+                    `Give a real-world example of ${shortTopic}`,
+                    'Summarize the key takeaways in 3 bullets',
+                    'What should I explore next?'
+                ];
+            }
+
+            // ==========================================
+            // 9. SMART CONTEXTUAL DEMO ENGINE
+            // ==========================================
+            function generateSmartDemoReply(userPrompt, attachment) {
+                const q = userPrompt.trim();
+                const lower = q.toLowerCase();
+
+                if (attachment) {
+                    if (attachment.kind === 'image') {
+                        return `### Image Analysis (${attachment.name})\n\nI received your attached image (**${attachment.name}**). In **Backend Offline**, multimodal vision preview is simulated—connect an API key in **Settings & Connection** for full visual object, text (OCR), and layout analysis.\n\n- **File Format:** \`${attachment.mimeType}\`\n- **Suggested Prompt:** *"Extract all text from this image and summarize the main points."*`;
+                    }
+                    return `### Summary of \`${attachment.name}\`\n\nI have reviewed the attached file (**${attachment.sizeLabel}**):\n\n- **Structure:** Cleanly formatted text/code snippet ready for refactoring or documentation.\n- **Key Insight:** Break complex blocks into modular, single-responsibility functions for easier testing.\n\n*Connect an API key in **Settings & Connection** for deep line-by-line code & document auditing.*`;
+                }
+
+                if (/^(hi|hello|hey|greetings|good morning|good evening|who are you|what are you)\b/.test(lower)) {
+                    return `Hello! I'm **Nova**, your AI assistant.\n\nI can help you write and debug code, analyze files or images, draft structured plans, or explain complex concepts. Currently I'm running in **Backend Offline**—test any feature below or connect your API key in **Settings** to enable the live auto-routing engine.`;
+                }
+
+                if (lower.includes('neural network') || lower.includes('machine learning') || lower.includes('deep learning') || lower.includes('how does ai')) {
+                    return `### How Neural Networks Learn\n\nImagine teaching a student to recognize patterns using thousands of practice cards:\n\n| Stage | What Happens | Analogy |\n| :--- | :--- | :--- |\n| **1. Forward Pass** | Inputs travel through weighted layers to produce a prediction | Making an educated guess |\n| **2. Loss Calculation** | Measures how far the prediction was from the true answer | Checking the answer key |\n| **3. Backpropagation** | Nudges connection weights backward to reduce future error | Learning from mistakes |\n\nOver thousands of cycles, these tiny weight updates transform random guesses into accurate predictions.`;
+                }
+
+                if (lower.includes('python') || lower.includes('code') || lower.includes('script') || lower.includes('function') || lower.includes('javascript') || lower.includes('html')) {
+                    return `Here is a clean, production-ready **Python** example with type hints and error handling:\n\n\`\`\`python
+import urllib.request
+import json
+from typing import Any, Dict
+
+def fetch_json_data(url: str, timeout: int = 10) -> Dict[str, Any]:
+    """Safely fetches and parses JSON from a given endpoint."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "NovaAssistant/2.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            if response.status != 200:
+                raise ConnectionError(f"Unexpected status code: {response.status}")
+            return {"ok": True, "data": json.loads(response.read().decode("utf-8"))}
+    except Exception as error:
+        return {"ok": False, "error": str(error)}
+
+# Example usage
+result = fetch_json_data("https://api.github.com")
+print(result["ok"])
+\`\`\`\n\n> **Tip:** Use the **Code & Technical** pill above the input bar whenever you want code-first answers with edge-case notes.`;
+                }
+
+                if (lower.includes('roadmap') || lower.includes('plan') || lower.includes('schedule') || lower.includes('learn')) {
+                    return `### 7-Day Modern Web Development Roadmap\n\n- **Day 1 — Semantic HTML:** Structure accessible pages using \`main\`, \`section\`, \`article\`, and form controls.\n- **Day 2 — Responsive CSS & Grid:** Build fluid mobile-first layouts with Flexbox, CSS Grid, and dark-mode tokens.\n- **Day 3 — Core JavaScript:** Master array pipelines (\`map\`, \`filter\`, \`reduce\`), closures, and event delegation.\n- **Day 4 — Async APIs:** Work with \`fetch()\`, \`async/await\`, and graceful error boundaries.\n- **Day 5 — Interactive App:** Build a persistent task or notes app using \`localStorage\`.\n- **Day 6 — Tooling & Git:** Practice branching, pull requests, and browser DevTools profiling.\n- **Day 7 — Audit & Deploy:** Optimize Lighthouse accessibility/performance scores and ship online.`;
+                }
+
+                if (lower.includes('ui') || lower.includes('design') || lower.includes('minimalist') || lower.includes('dark mode')) {
+                    return `### Principles of Minimalist Dark UI Design\n\n- **Matte Charcoal Canvas (\`#131314\`):** Avoids harsh pure-black halation while keeping contrast comfortable for long reading sessions.\n- **Tonal Elevation (\`#1e1f20\`):** Uses subtle surface shifts and hairline borders (\`#2d2e30\`) instead of heavy shadows.\n- **Restrained Accents (\`#8ab4f8\`):** Highlights only primary actions and active states so visual noise stays near zero.\n- **Readable Hierarchy:** Pairs generous line height (\`1.7\`) with structured tables, callouts, and scannable bullets.`;
+                }
+
+                const cleanTopic = q.replace(/[?.!]+$/, '');
+                if (settings.responseStyle === 'Concise') {
+                    return `### Key Summary: ${cleanTopic}\n\n- **Core Idea:** Focus on the highest-leverage fundamentals before adding complexity.\n- **Execution:** Break the goal into measurable milestones and validate early.\n- **Next Action:** Start with a minimal working prototype and iterate based on feedback.`;
+                }
+
+                return `Here is a structured breakdown for **"${cleanTopic}"** (*${settings.responseStyle}* style):\n\n### 1. Core Perspective\nApproaching **${cleanTopic}** effectively starts with defining clear constraints, separating essential outcomes from nice-to-haves, and building a repeatable workflow.\n\n### 2. Actionable Steps\n1. **Clarify the Objective:** State the exact problem you want solved in one sentence.\n2. **Structure the Components:** Divide the topic into 3–4 logical pillars so each part can be tackled independently.\n3. **Validate & Refine:** Test assumptions against real examples and tighten weak spots.\n\n> Currently running in **Backend Offline**. Click **Backend Offline** in the top-right header to enter your API key and unlock the live auto-routing engine.`;
+            }
+
+            // ==========================================
+            // 10. SECURE NOVA BACKEND REQUEST
+            // ==========================================
+            function buildSystemInstruction() {
+                const styleMap = {
+                    'Balanced': 'You are Nova, a thoughtful, clear, and helpful AI assistant. Use clean Markdown formatting.',
+                    'Concise': 'You are Nova, a crisp and concise AI assistant. Give direct, high-signal answers using short bullet points and minimal fluff.',
+                    'Step-by-Step': 'You are Nova, a methodical tutor. Break every explanation or solution into clear, numbered step-by-step instructions.',
+                    'Code & Technical': 'You are Nova, a senior software engineer. Prioritize clean, production-ready code blocks, edge-case handling, and technical precision.',
+                    'ELI5 (Simple)': 'You are Nova, a friendly explainer. Explain concepts in plain, everyday language using simple analogies anyone can grasp.'
+                };
+                return styleMap[settings.responseStyle] || styleMap['Balanced'];
+            }
+
+            async function callNovaBackend(activeChat, userText, attachment) {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        messages: (activeChat?.messages || []).slice(-20).map(message => ({
+                            role: message.role,
+                            text: message.text
+                        })),
+                        userText,
+                        attachment: attachment ? {
+                            kind: attachment.kind,
+                            name: attachment.name,
+                            mimeType: attachment.mimeType,
+                            data: attachment.data
+                        } : null,
+                        modelTier: settings.modelTier,
+                        systemInstruction: buildSystemInstruction()
+                    })
+                });
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || `Nova server error (${response.status})`);
+                if (!data.answer) throw new Error('The server returned an empty response.');
+                return { text: data.answer, interactionId: null };
+            }
+
+            // ==========================================
+            // 11. CHAT RENDERING, STREAMING & TOOLBAR
+            // ==========================================
+            function scrollToBottom() {
+                if (dom.chatScrollArea) {
+                    dom.chatScrollArea.scrollTop = dom.chatScrollArea.scrollHeight;
+                }
+            }
+
+            function renderUserBubble(text, attachment = null, animate = true) {
+                if (dom.welcomeScreen) dom.welcomeScreen.classList.add('hidden');
+                if (dom.messagesFeed) {
+                    dom.messagesFeed.classList.remove('hidden');
+                    dom.messagesFeed.classList.add('flex');
+                }
+                if (dom.exportChatBtn) dom.exportChatBtn.classList.remove('hidden');
+
+                let attachmentHTML = '';
+                if (attachment) {
+                    if (attachment.kind === 'image' && attachment.previewUrl) {
+                        attachmentHTML = `<img src="${attachment.previewUrl}" alt="${escapeHTML(attachment.name)}" class="max-h-44 rounded-2xl mb-2 border border-borderSubtle object-cover">`;
+                    } else {
+                        attachmentHTML = `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-base border border-borderSubtle text-xs text-textSecondary mb-2"><i data-lucide="file-text" class="w-3.5 h-3.5 text-accentBlue"></i><span>${escapeHTML(attachment.name)}</span></div>`;
+                    }
+                }
+
+                const row = document.createElement('div');
+                row.className = `flex justify-end ${animate ? 'msg-slide-up' : ''}`;
+                row.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] bg-surface border border-borderSubtle text-textPrimary rounded-3xl rounded-br-lg px-4 py-3 text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">${attachmentHTML}${escapeHTML(text)}</div>
+                `;
+                if (dom.messagesFeed) dom.messagesFeed.appendChild(row);
+                renderIcons({ root: row });
+                scrollToBottom();
+            }
+
+            function renderAssistantShell(animate = true) {
+                const row = document.createElement('div');
+                row.className = `flex items-start gap-3.5 group ${animate ? 'msg-slide-up' : ''}`;
+                row.innerHTML = `
+                    <!-- 4-Point Sparkle Avatar -->
+                    <div class="w-8 h-8 rounded-full bg-surface border border-borderSubtle flex items-center justify-center shrink-0 mt-0.5">
+                        <svg class="sparkle-icon w-4 h-4 text-accentBlue sparkle-thinking" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 1L14.6 9.4L23 12L14.6 14.6L12 23L9.4 14.6L1 12L9.4 9.4L12 1Z"/>
+                        </svg>
+                    </div>
+
+                    <div class="flex-1 min-w-0 space-y-2.5">
+                        <!-- Subtle Shimmer Loader while thinking -->
+                        <div class="thinking-indicator space-y-2.5 pt-2 max-w-md">
+                            <div class="shimmer-bar w-full"></div>
+                            <div class="shimmer-bar w-3/4"></div>
+                        </div>
+
+                        <!-- Rendered Markdown Body -->
+                        <div class="markdown-body hidden"></div>
+
+                        <!-- Rich Response Toolbar -->
+                        <div class="msg-actions hidden opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 flex flex-wrap items-center gap-1 pt-0.5">
+                            <button type="button" class="copy-reply-btn px-2 py-1 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-surface transition flex items-center gap-1 text-xs" title="Copy response">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Copy</span>
+                            </button>
+                            <button type="button" class="tts-reply-btn px-2 py-1 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-surface transition flex items-center gap-1 text-xs" title="Read aloud">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                <span>Read Aloud</span>
+                            </button>
+                            <button type="button" class="shorter-reply-btn px-2 py-1 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-surface transition flex items-center gap-1 text-xs" title="Make shorter">
+                                <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                                <span>Shorter</span>
+                            </button>
+                            <button type="button" class="expand-reply-btn px-2 py-1 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-surface transition flex items-center gap-1 text-xs" title="Expand in detail">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                <span>Expand</span>
+                            </button>
+                            <button type="button" class="regen-reply-btn px-2 py-1 rounded-lg text-textSecondary hover:text-textPrimary hover:bg-surface transition flex items-center gap-1 text-xs" title="Regenerate response">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>Regenerate</span>
+                            </button>
+                            <span class="response-stats text-[11px] text-textSecondary/70 ml-auto hidden sm:inline"></span>
+                        </div>
+
+                        <!-- Follow-Up Suggestion Chips -->
+                        <div class="followup-chips hidden flex flex-wrap gap-1.5 pt-1"></div>
+                    </div>
+                `;
+
+                if (dom.messagesFeed) dom.messagesFeed.appendChild(row);
+                renderIcons({ root: row });
+                scrollToBottom();
+                return row;
+            }
+
+            async function streamAndFinalizeReply(wrapper, fullText, userPromptForRegen, animateStream = true, stats = null, followUps = null) {
+                const sparkle = wrapper.querySelector('.sparkle-icon');
+                const loader = wrapper.querySelector('.thinking-indicator');
+                const bodyEl = wrapper.querySelector('.markdown-body');
+                const actionsEl = wrapper.querySelector('.msg-actions');
+                const statsEl = wrapper.querySelector('.response-stats');
+                const followUpEl = wrapper.querySelector('.followup-chips');
+
+                loader.classList.add('hidden');
+                bodyEl.classList.remove('hidden');
+
+                if (animateStream) {
+                    let index = 0;
+                    const len = fullText.length;
+                    const chunk = Math.max(5, Math.ceil(len / 70));
+
+                    await new Promise(resolve => {
+                        const timer = setInterval(() => {
+                            index += chunk;
+                            if (index >= len) {
+                                index = len;
+                                bodyEl.innerHTML = renderMarkdown(fullText);
+                                clearInterval(timer);
+                                resolve();
+                            } else {
+                                bodyEl.innerHTML = renderMarkdown(fullText.slice(0, index));
+                            }
+                            scrollToBottom();
+                        }, 15);
+                    });
+                } else {
+                    bodyEl.innerHTML = renderMarkdown(fullText);
+                }
+
+                sparkle.classList.remove('sparkle-thinking');
+                renderIcons({ root: bodyEl });
+
+                bodyEl.querySelectorAll('.copy-code-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const targetId = btn.getAttribute('data-copy-target');
+                        const codeEl = document.getElementById(targetId);
+                        if (codeEl) {
+                            copyText(codeEl.textContent, 'Code copied');
+                        }
+                    });
+                });
+
+                actionsEl.classList.remove('hidden');
+                if (stats && statsEl) {
+                    statsEl.textContent = stats;
+                }
+
+                const copyBtn = actionsEl.querySelector('.copy-reply-btn');
+                on(copyBtn, 'click', () => {
+                    copyText(fullText, 'Response copied');
+                    copyBtn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span class="text-emerald-400">Copied</span>`;
+                    renderIcons({ root: copyBtn });
+                    setTimeout(() => {
+                        copyBtn.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span>`;
+                        renderIcons({ root: copyBtn });
+                    }, 1800);
+                });
+
+                const ttsBtn = actionsEl.querySelector('.tts-reply-btn');
+                on(ttsBtn, 'click', () => toggleReadAloud(fullText, ttsBtn));
+
+                on(actionsEl.querySelector('.shorter-reply-btn'), 'click', () => {
+                    if (isGenerating) return;
+                    sendUserMessage('Summarize your previous answer into a shorter, punchier version.');
+                });
+
+                on(actionsEl.querySelector('.expand-reply-btn'), 'click', () => {
+                    if (isGenerating) return;
+                    sendUserMessage('Expand on your previous answer with deeper details and practical examples.');
+                });
+
+                on(actionsEl.querySelector('.regen-reply-btn'), 'click', () => {
+                    if (isGenerating || !userPromptForRegen) return;
+                    const chat = chats.find(c => c.id === currentChatId);
+                    if (chat && chat.messages.length && chat.messages[chat.messages.length - 1].role === 'assistant') {
+                        chat.messages.pop();
+                        chat.lastInteractionId = null;
+                        saveChats();
+                    }
+                    wrapper.remove();
+                    processAssistantTurn(userPromptForRegen, null);
+                });
+
+                if (Array.isArray(followUps) && followUps.length > 0 && followUpEl) {
+                    followUpEl.classList.remove('hidden');
+                    followUpEl.innerHTML = followUps.map(q => `
+                        <button type="button" class="followup-chip-btn text-left px-3 py-1.5 rounded-full bg-surface hover:bg-surfaceHover border border-borderSubtle text-xs text-textSecondary hover:text-textPrimary transition flex items-center gap-1.5">
+                            <i data-lucide="corner-down-right" class="w-3 h-3 text-accentBlue shrink-0"></i>
+                            <span>${escapeHTML(q)}</span>
+                        </button>
+                    `).join('');
+                    renderIcons({ root: followUpEl });
+
+                    followUpEl.querySelectorAll('.followup-chip-btn').forEach(chip => {
+                        chip.addEventListener('click', () => {
+                            if (isGenerating) return;
+                            const query = chip.querySelector('span').textContent;
+                            sendUserMessage(query);
+                        });
+                    });
+                }
+            }
+
+            // ==========================================
+            // 12. SEND MESSAGE & ORCHESTRATION FLOW
+            // ==========================================
+            async function sendUserMessage(overrideText = null) {
+                if (isGenerating) return;
+                stopSpeech();
+
+                const rawText = (overrideText !== null ? overrideText : (dom.promptInput ? dom.promptInput.value : '')).trim();
+                const attachment = pendingAttachment;
+
+                if (!rawText && !attachment) return;
+
+                const finalUserText = rawText || (attachment.kind === 'image' ? 'Analyze this image.' : `Review ${attachment.name}`);
+
+                if (overrideText === null && dom.promptInput) {
+                    dom.promptInput.value = '';
+                    dom.promptInput.style.height = 'auto';
+                }
+                clearPendingAttachment();
+
+                if (!currentChatId) {
+                    currentChatId = 'chat-' + Date.now();
+                    const title = finalUserText.length > 36 ? finalUserText.slice(0, 36) + '...' : finalUserText;
+                    chats.unshift({
+                        id: currentChatId,
+                        title,
+                        updatedAt: Date.now(),
+                        lastInteractionId: null,
+                        messages: []
+                    });
+                }
+
+                const activeChat = chats.find(c => c.id === currentChatId);
+                activeChat.messages.push({
+                    role: 'user',
+                    text: finalUserText,
+                    attachment: attachment ? { kind: attachment.kind, name: attachment.name } : null
+                });
+                activeChat.updatedAt = Date.now();
+                saveChats();
+
+                renderUserBubble(finalUserText, attachment, true);
+                await processAssistantTurn(finalUserText, attachment);
+            }
+
+            async function processAssistantTurn(userPrompt, attachment) {
+                isGenerating = true;
+                if (dom.sendBtn) dom.sendBtn.disabled = true;
+
+                const startTime = performance.now();
+                const assistantWrapper = renderAssistantShell(true);
+                const activeChat = chats.find(c => c.id === currentChatId);
+
+                try {
+                    const res = await callNovaBackend(activeChat, userPrompt, attachment);
+                    const replyText = res.text;
+
+                    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+                    const wordCount = replyText.trim().split(/\s+/).length;
+                    const statsText = `~${wordCount} words · ${elapsedSec}s`;
+                    const followUps = buildFollowUpSuggestions(userPrompt, replyText);
+
+                    if (activeChat) {
+                        activeChat.messages.push({
+                            role: 'assistant',
+                            text: replyText,
+                            stats: statsText,
+                            followUps
+                        });
+                        activeChat.updatedAt = Date.now();
+                        saveChats();
+                    }
+
+                    await streamAndFinalizeReply(assistantWrapper, replyText, userPrompt, true, statsText, followUps);
+                } catch (err) {
+                    const friendlyError = `**Unable to generate a response**\n\n${err.message}\n\n- Check that the Nova backend is running and connected.\n- If the problem continues, check the server logs and its private environment settings.`;
+                    await streamAndFinalizeReply(assistantWrapper, friendlyError, userPrompt, false, null, null);
+                } finally {
+                    isGenerating = false;
+                    if (dom.sendBtn) dom.sendBtn.disabled = false;
+                }
+            }
+
+            // ==========================================
+            // 13. MULTIMODAL FILE / IMAGE ATTACHMENT
+            // ==========================================
+            function clearPendingAttachment() {
+                pendingAttachment = null;
+                if (dom.attachmentPreviewBar) {
+                    dom.attachmentPreviewBar.classList.add('hidden');
+                    dom.attachmentPreviewBar.classList.remove('flex');
+                }
+                if (dom.attachmentThumb) dom.attachmentThumb.classList.add('hidden');
+                if (dom.attachmentFileIcon) dom.attachmentFileIcon.classList.add('hidden');
+                if (dom.fileInput) dom.fileInput.value = '';
+            }
+
+            on(dom.attachBtn, 'click', () => dom.fileInput && dom.fileInput.click());
+            on(dom.removeAttachmentBtn, 'click', clearPendingAttachment);
+
+            on(dom.fileInput, 'change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+
+                const sizeKB = Math.max(1, Math.round(file.size / 1024));
+                const sizeLabel = sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(1)} MB` : `${sizeKB} KB`;
+
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const dataUrl = String(ev.target?.result || '');
+                        const base64Data = dataUrl.split(',')[1] || '';
+                        pendingAttachment = {
+                            kind: 'image',
+                            name: file.name,
+                            mimeType: file.type,
+                            data: base64Data,
+                            previewUrl: dataUrl,
+                            sizeLabel
+                        };
+                        if (dom.attachmentThumb) {
+                            dom.attachmentThumb.src = dataUrl;
+                            dom.attachmentThumb.classList.remove('hidden');
+                        }
+                        if (dom.attachmentFileIcon) dom.attachmentFileIcon.classList.add('hidden');
+                        if (dom.attachmentName) dom.attachmentName.textContent = file.name;
+                        if (dom.attachmentMeta) dom.attachmentMeta.textContent = `Image · ${sizeLabel}`;
+                        if (dom.attachmentPreviewBar) {
+                            dom.attachmentPreviewBar.classList.remove('hidden');
+                            dom.attachmentPreviewBar.classList.add('flex');
+                        }
+                        if (dom.promptInput) dom.promptInput.focus();
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const textContent = String(ev.target?.result || '').slice(0, 6000);
+                        pendingAttachment = {
+                            kind: 'text',
+                            name: file.name,
+                            mimeType: file.type || 'text/plain',
+                            data: textContent,
+                            sizeLabel
+                        };
+                        if (dom.attachmentThumb) dom.attachmentThumb.classList.add('hidden');
+                        if (dom.attachmentFileIcon) dom.attachmentFileIcon.classList.remove('hidden');
+                        if (dom.attachmentName) dom.attachmentName.textContent = file.name;
+                        if (dom.attachmentMeta) dom.attachmentMeta.textContent = `Document · ${sizeLabel}`;
+                        if (dom.attachmentPreviewBar) {
+                            dom.attachmentPreviewBar.classList.remove('hidden');
+                            dom.attachmentPreviewBar.classList.add('flex');
+                        }
+                        if (dom.promptInput) dom.promptInput.focus();
+                    };
+                    reader.readAsText(file);
+                }
+            });
+
+            // ==========================================
+            // 14. VOICE INPUT & UI CONTROLS
+            // ==========================================
+            function initVoiceInput() {
+                if (!dom.voiceBtn) return;
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    on(dom.voiceBtn, 'click', () => {
+                        showToast('Voice input is not supported in this browser');
+                    });
+                    return;
+                }
+
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = () => {
+                    isRecording = true;
+                    dom.voiceBtn.classList.add('mic-recording');
+                    showToast('Listening...');
+                };
+
+                recognition.onresult = (event) => {
+                    let transcript = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        transcript += event.results[i][0].transcript;
+                    }
+                    if (dom.promptInput) {
+                        dom.promptInput.value = transcript;
+                        autoResizeInput();
+                    }
+                };
+
+                recognition.onerror = () => {
+                    isRecording = false;
+                    dom.voiceBtn.classList.remove('mic-recording');
+                    showToast('Voice input stopped');
+                };
+
+                recognition.onend = () => {
+                    isRecording = false;
+                    dom.voiceBtn.classList.remove('mic-recording');
+                };
+
+                on(dom.voiceBtn, 'click', () => {
+                    if (isRecording) {
+                        recognition.stop();
+                    } else {
+                        try {
+                            recognition.start();
+                        } catch (e) {
+                            console.warn(e);
+                        }
+                    }
+                });
+            }
+
+            function autoResizeInput() {
+                if (!dom.promptInput) return;
+                dom.promptInput.style.height = 'auto';
+                dom.promptInput.style.height = Math.min(dom.promptInput.scrollHeight, 160) + 'px';
+            }
+
+            on(dom.promptInput, 'input', autoResizeInput);
+            on(dom.promptInput, 'keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendUserMessage();
+                }
+            });
+
+            on(dom.sendBtn, 'click', () => sendUserMessage());
+
+            document.querySelectorAll('.suggestion-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const prompt = card.getAttribute('data-prompt');
+                    if (prompt) sendUserMessage(prompt);
+                });
+            });
+
+            function openMobileSidebar() {
+                if (dom.sidebar) dom.sidebar.classList.remove('-translate-x-full');
+                if (dom.sidebarOverlay) dom.sidebarOverlay.classList.remove('hidden');
+            }
+
+            function closeMobileSidebar() {
+                if (dom.sidebar) dom.sidebar.classList.add('-translate-x-full');
+                if (dom.sidebarOverlay) dom.sidebarOverlay.classList.add('hidden');
+            }
+
+            on(dom.openSidebarBtn, 'click', openMobileSidebar);
+            on(dom.closeSidebarBtn, 'click', closeMobileSidebar);
+            on(dom.sidebarOverlay, 'click', closeMobileSidebar);
+
+            on(dom.newChatBtn, 'click', () => {
+                startNewChat();
+                closeMobileSidebar();
+            });
+
+            on(dom.clearHistoryBtn, 'click', () => {
+                chats = [];
+                startNewChat();
+                saveChats();
+                showToast('Chat history cleared');
+            });
+
+            on(dom.headerModelSelect, 'change', () => {
+                settings.modelTier = dom.headerModelSelect.value;
+                saveSettings();
+            });
+
+            function setAnswerStyle(styleName) {
+                settings.responseStyle = styleName;
+                saveSettings();
+            }
+
+            dom.composerStyleBtns.forEach(btn => {
+                btn.addEventListener('click', () => setAnswerStyle(btn.getAttribute('data-style')));
+            });
+
+            dom.styleButtons.forEach(btn => {
+                btn.addEventListener('click', () => setAnswerStyle(btn.getAttribute('data-style')));
+            });
+
+            function openSettingsModal() {
+                syncSettingsUI();
+                if (dom.settingsModal) dom.settingsModal.classList.add('open');
+                closeMobileSidebar();
+            }
+
+            function closeSettingsModal() {
+                if (dom.settingsModal) dom.settingsModal.classList.remove('open');
+            }
+
+            on(dom.headerApiBtn, 'click', openSettingsModal);
+            on(dom.sidebarSettingsBtn, 'click', openSettingsModal);
+            on(dom.closeModalBtn, 'click', closeSettingsModal);
+            on(dom.settingsModal, 'click', (e) => {
+                if (e.target === dom.settingsModal) closeSettingsModal();
+            });
+
+            on(byId('refresh-connection-btn'), 'click', async () => {
+                const connected = await checkBackend();
+                showToast(connected ? 'Nova backend is connected' : 'Backend is not reachable');
+            });
+
+            // Initialize App
+            loadState();
+            initVoiceInput();
+        });
+    </script>
+</body>
+</html>

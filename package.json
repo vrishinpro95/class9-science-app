@@ -1,0 +1,19 @@
+{
+  "name": "nova-ai-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nova AI Assistant with a private server-side Gemini API connection",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0"
+  }
+}
