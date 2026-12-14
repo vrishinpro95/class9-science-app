@@ -31,6 +31,13 @@ try {
 
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
 
+  console.log("Firebase credential check:", {
+    projectIdPresent: !!serviceAccount.project_id,
+    clientEmailPresent: !!serviceAccount.client_email,
+    privateKeyPresent: !!serviceAccount.private_key,
+    privateKeyLength: serviceAccount.private_key?.length || 0
+  });
+
   if (!admin.apps.length) {
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount)
