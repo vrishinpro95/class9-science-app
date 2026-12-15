@@ -3,11 +3,25 @@ require("dotenv").config();
 
 const express = require("express");
 const path = require("path");
-const admin = require("firebase-admin");
+const {
+  initializeApp,
+  getApps,
+  cert
+} = require("firebase-admin/app");
+
+const { getAuth } = require("firebase-admin/auth");
+
+const {
+  getFirestore,
+  FieldValue
+} = require("firebase-admin/firestore");
 const { rateLimit } = require("express-rate-limit");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+
+// Render runs behind a trusted reverse proxy. Keep this at 1 hop.
+app.set("trust proxy", 1);
 
 app.disable("x-powered-by");
 
@@ -23,6 +37,8 @@ app.use(express.json({ limit: "10mb" }));
 
 // Initialize Firebase Admin using the private Render environment variable.
 let firebaseAdminReady = false;
+let firebaseApp = null;
+let db = null;
 
 try {
   if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
@@ -31,27 +47,33 @@ try {
 
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
 
-  console.log("Firebase credential check:", {
-    projectIdPresent: !!serviceAccount.project_id,
-    clientEmailPresent: !!serviceAccount.client_email,
-    privateKeyPresent: !!serviceAccount.private_key,
-    privateKeyLength: serviceAccount.private_key?.length || 0
-  });
-
-  if (!admin.apps.length) {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
-    });
+  if (
+    !serviceAccount.project_id ||
+    !serviceAccount.client_email ||
+    !serviceAccount.private_key
+  ) {
+    throw new Error("Firebase service account is missing a required field.");
   }
 
+  firebaseApp = getApps().length
+    ? getApps()[0]
+    : initializeApp({
+        credential: cert({
+          projectId: serviceAccount.project_id,
+          clientEmail: serviceAccount.client_email,
+          privateKey: serviceAccount.private_key.replace(/\\n/g, "\n")
+        })
+      });
+
+  db = getFirestore(firebaseApp);
   firebaseAdminReady = true;
+  console.log("Firebase Admin initialized successfully.");
 } catch (error) {
-  console.error("Firebase Admin initialization failed:", error.message);
+  console.error("Firebase Admin initialization failed:", error);
 }
 
 // Firebase Firestore stores each user's access request.
 // Only this server uses the Admin SDK; client Firestore rules remain deny-all.
-const db = firebaseAdminReady ? admin.firestore() : null;
 const ACCESS_COLLECTION = "accessRequests";
 const MAX_APPROVED_USERS = 20;
 
@@ -71,7 +93,7 @@ async function requireSignedInUser(req, res, next) {
   }
 
   try {
-    const decoded = await admin.auth().verifyIdToken(match[1]);
+    const decoded = await getAuth(firebaseApp).verifyIdToken(match[1]);
     const email = String(decoded.email || "").trim().toLowerCase();
     if (!email || decoded.email_verified !== true) {
       return res.status(403).json({ error: "Please use a Google account with a verified email." });
@@ -89,20 +111,29 @@ async function requireSignedInUser(req, res, next) {
 }
 
 async function requireApprovedUser(req, res, next) {
-  await requireSignedInUser(req, res, async () => {
-    try {
-      if (req.novaUser.isAdmin) return next();
-      const snapshot = await db.collection(ACCESS_COLLECTION).doc(req.novaUser.uid).get();
-      if (!snapshot.exists || snapshot.data().status !== "approved") {
-        return res.status(403).json({ error: "Your Nova access has not been approved yet." });
-      }
-      req.novaUser.accessRecord = snapshot.data();
-      next();
-    } catch (error) {
-      console.error("Firestore access check failed:", error.message);
-      return res.status(503).json({ error: "Nova could not verify your access. Please try again." });
+  if (!req.novaUser) {
+    return res.status(401).json({ error: "Please sign in with Google first." });
+  }
+
+  if (!firebaseAdminReady || !db) {
+    return res.status(503).json({ error: "Firebase is not configured on the server." });
+  }
+
+  if (req.novaUser.isAdmin) {
+    return next();
+  }
+
+  try {
+    const snapshot = await db.collection(ACCESS_COLLECTION).doc(req.novaUser.uid).get();
+    if (!snapshot.exists || snapshot.data().status !== "approved") {
+      return res.status(403).json({ error: "Your Nova access has not been approved yet." });
     }
-  });
+    req.novaUser.accessRecord = snapshot.data();
+    return next();
+  } catch (error) {
+    console.error("Firestore access check failed:", error.message);
+    return res.status(503).json({ error: "Nova could not verify your access. Please try again." });
+  }
 }
 
 // Current user's access state. Admin is recognized by the private Render ADMIN_EMAIL setting.
@@ -147,7 +178,7 @@ app.post("/api/request-access", requireSignedInUser, async (req, res) => {
       email: req.novaUser.email,
       displayName: req.novaUser.displayName,
       status: "pending",
-      requestedAt: admin.firestore.FieldValue.serverTimestamp(),
+      requestedAt: FieldValue.serverTimestamp(),
       reviewedAt: null,
       reviewedBy: null
     }, { merge: true });
@@ -198,7 +229,7 @@ app.post("/api/admin/users/:uid/approve", requireSignedInUser, requireAdmin, asy
     }
     await ref.set({
       status: "approved",
-      reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
+      reviewedAt: FieldValue.serverTimestamp(),
       reviewedBy: req.novaUser.email
     }, { merge: true });
     return res.json({ ok: true, message: "User approved." });
@@ -215,7 +246,7 @@ app.post("/api/admin/users/:uid/reject", requireSignedInUser, requireAdmin, asyn
     if (!snapshot.exists) return res.status(404).json({ error: "User request not found." });
     await ref.set({
       status: "rejected",
-      reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
+      reviewedAt: FieldValue.serverTimestamp(),
       reviewedBy: req.novaUser.email
     }, { merge: true });
     return res.json({ ok: true, message: "User rejected." });
@@ -232,7 +263,7 @@ app.post("/api/admin/users/:uid/revoke", requireSignedInUser, requireAdmin, asyn
     if (!snapshot.exists) return res.status(404).json({ error: "User record not found." });
     await ref.set({
       status: "revoked",
-      reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
+      reviewedAt: FieldValue.serverTimestamp(),
       reviewedBy: req.novaUser.email
     }, { merge: true });
     return res.json({ ok: true, message: "User access revoked." });
@@ -281,17 +312,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Check whether the signed-in user is approved.
-app.get("/api/me", requireApprovedUser, (req, res) => {
-  res.json({
-    authenticated: true,
-    email: req.novaUser.email
-  });
-});
-
 // Only approved, authenticated users can access the AI endpoint.
 app.post(
   "/api/chat",
+  requireSignedInUser,
   requireApprovedUser,
   apiLimiter,
   async (req, res) => {
