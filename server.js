@@ -150,6 +150,7 @@ app.get("/api/me", requireSignedInUser, async (req, res) => {
       approved: Boolean(data && data.status === "approved"),
       isAdmin: false,
       email: req.novaUser.email,
+      uid: req.novaUser.uid,
       status: data?.status || "not_requested"
     });
   } catch (error) {
