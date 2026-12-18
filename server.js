@@ -24,6 +24,35 @@ const PORT = Number(process.env.PORT || 3000);
 app.set("trust proxy", 1);
 
 app.disable("x-powered-by");
+// Allow requests from the NOVA Android app.
+const allowedOrigins = new Set([
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost"
+]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader(
+      "Access-Control-Allow-Methods",
+      "GET, POST, PUT, DELETE, OPTIONS"
+    );
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization"
+    );
+  }
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(origin && !allowedOrigins.has(origin) ? 403 : 204);
+  }
+
+  next();
+});
 
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
